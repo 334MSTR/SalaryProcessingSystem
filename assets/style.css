@@ -68,3 +68,8 @@ table thead tr {
 
   background-color: #5483b1;
 }
+
+/* forms styling*/
+.hidden {
+  display: none;
+}

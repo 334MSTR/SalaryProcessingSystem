@@ -142,7 +142,7 @@
         <!--TABLE SECTION-->
         <section class="tablesect">
             <p class="tblname">Payroll Table</p>
-            <button class="addnew">Add New</button>
+            <button class="addnew" type="button" data-target="payrollForm">Add New</button>
             <div class="tablecontainer">
                 <table class="payrolltable">
                     <thead>
@@ -195,8 +195,8 @@
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form">
-            <div class="payrollform">
+        <sectioin class="form hidden" id="payrollForm" >
+            <div class="payroll">
                 <h3>PAYROLL FORM</h3>
 
                 <form id="payrollfrom" method="POST" action="payroll.php">
@@ -250,6 +250,6 @@
             </div>
 
         </sectioin>
-        <script src="/assets/script.js"></script>
+        <script src="assets/script.js"></script>
     </body>
 </html>

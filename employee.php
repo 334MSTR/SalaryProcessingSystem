@@ -68,7 +68,7 @@
         <section class="tablesect">
             <div class="tablecontainer">
                 <p class="tblname">Employee Table</p>
-                <button class="addnew">Add New</button>
+                <button class="addnew" type="button" data-target="employeeForm">Add New</button>
                 <table id="employeetable">
                     <thead>
                         <tr>
@@ -124,8 +124,8 @@
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form">
-            <div class="employeeform">
+        <sectioin class="form hidden" id="employeeForm">
+            <div class="employee">
                 <h3>EMPLOYEE FORM</h3>
 
                 <form id="employeeform" method="POST" action="employee.php">
@@ -169,6 +169,6 @@
             </div>
 
         </sectioin>
-        <script src="/assets/script.js"></script>
+        <script src="assets/script.js"></script>
     </body>
 </html>

@@ -59,7 +59,7 @@ $result = mysqli_query($conn, $sql);
         <!--TABLE SECTION-->
         <section class="tablesect">
             <p class="tblname">Deductions Table</p>
-            <button class="addnew">Add New</button>
+            <button class="addnew" type="button" data-target="deductionForm">Add New</button>
             <div class="tablecontainer">
                 <table id="deductionstable">
                     <thead>
@@ -100,7 +100,7 @@ $result = mysqli_query($conn, $sql);
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form">
+        <sectioin class="form hidden" id="deductionForm">
             <div class="deduction">
                 <h3>DEDUCTIONS FORM</h3>
 
@@ -125,6 +125,6 @@ $result = mysqli_query($conn, $sql);
             </div>
 
         </sectioin>
-        <script src="/assets/script.js"></script>
+        <script src="assets/script.js"></script>
     </body>
 </html>
