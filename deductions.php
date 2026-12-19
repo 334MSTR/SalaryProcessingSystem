@@ -108,7 +108,6 @@ $result = mysqli_query($conn, $sql);
         <a href="#" class="logo">SALARY PROCESSING SYSTEM</a>
         
             <ul class="navlinks">
-                <li><a href="home.php">HOME</a></li>
                 <li><a href="employee.php">EMPLOYEE</a></li>
                 <li><a href="payroll.php">PAYROLL</a></li>
                 <li><a href="deductions.php">DEDUCTIONS</a></li>
