@@ -13,6 +13,10 @@ if (isset($_POST['submit'])) {
     $firstName = $_POST['firstName'];
     $lastName = $_POST['lastName'];
     $phoneNumber = $_POST['phoneNumber'];
+
+    if (!preg_match('/^[0-9]{10}$/', $phoneNumber)) {
+    die("Invalid phone number. Enter exactly 10 digits.");
+    }
     $department = $_POST['department'];
     $basicSalary = $_POST['basicSalary'];
     $dateHired = $_POST['dateHired'];
@@ -35,6 +39,9 @@ if (isset($_POST['update'])) {
     $firstName = $_POST['firstName'];
     $lastName = $_POST['lastName'];
     $phoneNumber = $_POST['phoneNumber'];
+    if (!preg_match('/^[0-9]{10}$/', $phoneNumber)) {
+    die("Invalid phone number. Enter exactly 10 digits.");
+    }
     $department = $_POST['department'];
     $basicSalary = $_POST['basicSalary'];
     $dateHired = $_POST['dateHired'];
@@ -194,8 +201,7 @@ $result = mysqli_query($conn, $sql);
 
                     <div class="formgroup">
                         <label for="phoneNumber">Phone</label>
-                        <input type="tel" id="phoneNumber" name="phoneNumber"
-                            value="<?= htmlspecialchars($employeeData['phoneNumber'] ?? '') ?>">
+                        <input type="tel" id="phoneNumber" name="phoneNumber" pattern="[0-9]{10}" maxlength="10" minlength="10" placeholder="0712345678" required>
                     </div>
 
                     <div class="formgroup">
