@@ -1,67 +1,66 @@
+
 <?php
-//BUGS IN PAYROLL.PHP
-/*deduction logic. payroll.
-1. php needs to fetch deduction rate, and calclation type and calculate the deduction amount based on the calculation type(fixed amount or percentage)
-    REMEDY: remove calculation type to reduce complexity in the calculation
-2. you have to reload the page twice for the data to be logged into the database. this is a system wide problem on all pages
+require_once "db.php";
 
-*/
-    require_once "db.php";
+$isEditing = false;
+$payrollData = [];
+$selectedDeductions = [];
 
-    $sql = "SELECT * FROM payrolltb";
-    $result = mysqli_query($conn, $sql);
+// ADD OR UPDATE PAYROLL
+if (isset($_POST['submit']) || isset($_POST['update'])) {
 
-    $employeeResult = mysqli_query($conn, "SELECT employeeID, firstName, lastName FROM employeetb");
-
-    $deductionQuery = "SELECT * FROM deductiontb";
-    $deductionResult = mysqli_query($conn, $deductionQuery);
-
-    // Form Insert function
-    if (isset($_POST['submit'])) {
+    $isUpdating = isset($_POST['update']);
 
     $employeeID = (int)$_POST['employeeID'];
     $payPeriod = $_POST['payPeriod'];
     $allowances = (float)($_POST['allowances'] ?? 0);
-
-    // Get selected deduction IDs
     $deductions = $_POST['deductions'] ?? [];
 
-    // Fetch employee's basic salary
-    $employeeQuery = mysqli_query($conn,
-        "SELECT basicSalary FROM employeetb
-         WHERE employeeID = '$employeeID'"
-    );
+    $payrollID = $isUpdating ? (int)$_POST['payrollID'] : 0;
 
-    $employee = mysqli_fetch_assoc($employeeQuery);
+    // Fetch employee basic salary
+    $employeeStmt = $conn->prepare(
+        "SELECT basicSalary FROM employeetb WHERE employeeID = ?"
+    );
+    $employeeStmt->bind_param("i", $employeeID);
+    $employeeStmt->execute();
+
+    $employeeResult = $employeeStmt->get_result();
+    $employee = $employeeResult->fetch_assoc();
+
+    if (!$employee) {
+        die("Employee not found.");
+    }
+
     $basicSalary = (float)$employee['basicSalary'];
 
     // Calculate gross salary
     $grossSalary = $basicSalary + $allowances;
 
-    // Calculate total deductions
+    // Calculate deductions
     $totalDeductions = 0;
     $deductionDetails = [];
+
+    $deductionStmt = $conn->prepare(
+        "SELECT deductionRate FROM deductiontb WHERE deductionID = ?"
+    );
 
     foreach ($deductions as $deductionID) {
 
         $deductionID = (int)$deductionID;
 
-        // Fetch the selected deduction's rate
-        $deductionQuery = mysqli_query($conn,
-            "SELECT deductionRate FROM deductiontb
-             WHERE deductionID = '$deductionID'"
-        );
+        $deductionStmt->bind_param("i", $deductionID);
+        $deductionStmt->execute();
 
-        if ($deductionQuery && mysqli_num_rows($deductionQuery) > 0) {
+        $deductionResult = $deductionStmt->get_result();
+        $deduction = $deductionResult->fetch_assoc();
 
-            $deduction = mysqli_fetch_assoc($deductionQuery);
+        if ($deduction) {
 
             $amount = (float)$deduction['deductionRate'];
 
-            // Add this amount to the running total
             $totalDeductions += $amount;
 
-            // Store individual deduction details
             $deductionDetails[] = [
                 'deductionID' => $deductionID,
                 'amount' => $amount
@@ -69,57 +68,199 @@
         }
     }
 
+    $deductionStmt->close();
+
     // Calculate net salary
     $netSalary = $grossSalary - $totalDeductions;
 
-    // Insert payroll summary
-    $payrollResult = mysqli_query($conn,
-        "INSERT INTO payrolltb
-        (employeeID, payPeriod, basicSalary, allowances,
-         grossSalary, totalDeductions, netSalary)
-        VALUES
-        ('$employeeID', '$payPeriod', '$basicSalary', '$allowances',
-         '$grossSalary', '$totalDeductions', '$netSalary')"
-    );
+    // Start transaction
+    $conn->begin_transaction();
 
-    if ($payrollResult) {
+    try {
 
-        // Get the ID of the newly created payroll record
-        $payrollID = mysqli_insert_id($conn);
+        if ($isUpdating) {
 
-        // Insert each selected deduction into the bridge table
+            // UPDATE PAYROLL SUMMARY
+            $stmt = $conn->prepare(
+                "UPDATE payrolltb SET
+                    employeeID = ?,
+                    payPeriod = ?,
+                    basicSalary = ?,
+                    allowances = ?,
+                    grossSalary = ?,
+                    totalDeductions = ?,
+                    netSalary = ?
+                 WHERE payrollID = ?"
+            );
+
+            $stmt->bind_param(
+                "isdddddi",
+                $employeeID,
+                $payPeriod,
+                $basicSalary,
+                $allowances,
+                $grossSalary,
+                $totalDeductions,
+                $netSalary,
+                $payrollID
+            );
+
+            $stmt->execute();
+            $stmt->close();
+
+            // REMOVE OLD DEDUCTION RECORDS
+            $deleteStmt = $conn->prepare(
+                "DELETE FROM payrolldeductionstb WHERE payrollID = ?"
+            );
+
+            $deleteStmt->bind_param("i", $payrollID);
+            $deleteStmt->execute();
+            $deleteStmt->close();
+
+        } else {
+
+            // INSERT NEW PAYROLL SUMMARY
+            $stmt = $conn->prepare(
+                "INSERT INTO payrolltb
+                (employeeID, payPeriod, basicSalary, allowances,
+                 grossSalary, totalDeductions, netSalary)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)"
+            );
+
+            $stmt->bind_param(
+                "isddddd",
+                $employeeID,
+                $payPeriod,
+                $basicSalary,
+                $allowances,
+                $grossSalary,
+                $totalDeductions,
+                $netSalary
+            );
+
+            $stmt->execute();
+
+            // Get newly generated payroll ID
+            $payrollID = $conn->insert_id;
+
+            $stmt->close();
+        }
+
+        // INSERT SELECTED DEDUCTIONS
+        $insertDeduction = $conn->prepare(
+            "INSERT INTO payrolldeductionstb
+            (payrollID, deductionID, amount)
+            VALUES (?, ?, ?)"
+        );
+
         foreach ($deductionDetails as $detail) {
 
             $deductionID = $detail['deductionID'];
             $amount = $detail['amount'];
 
-            mysqli_query($conn,
-                "INSERT INTO payrolldeductionstb
-                (payrollID, deductionID, amount)
-                VALUES
-                ('$payrollID', '$deductionID', '$amount')"
+            $insertDeduction->bind_param(
+                "iid",
+                $payrollID,
+                $deductionID,
+                $amount
             );
+
+            $insertDeduction->execute();
         }
+
+        $insertDeduction->close();
+
+        // Commit all database changes
+        $conn->commit();
 
         header("Location: payroll.php");
         exit();
-    }
-    else {
-        echo "Payroll could not be generated: " . mysqli_error($conn);
+
+    } catch (mysqli_sql_exception $e) {
+
+        $conn->rollback();
+
+        die("Payroll operation failed: " . $e->getMessage());
     }
 }
-    //delete form function
-    if(isset($_POST['deletePayroll'])){
-        $payrollID = $_POST['payrollID'];
 
-        $payrollDelete = mysqli_query($conn,
-            "DELETE FROM payrolltb WHERE payrollID = '$payrollID'"
+
+// DELETE PAYROLL
+if (isset($_POST['deletePayroll'])) {
+
+    $payrollID = (int)$_POST['payrollID'];
+
+    $deleteStmt = $conn->prepare(
+        "DELETE FROM payrolltb WHERE payrollID = ?"
     );
+
+    $deleteStmt->bind_param("i", $payrollID);
+    $deleteStmt->execute();
+    $deleteStmt->close();
+
     header("Location: payroll.php");
     exit();
+}
+
+
+// FETCH PAYROLL FOR EDITING
+if (isset($_POST['updatepayroll'])) {
+
+    $payrollID = (int)$_POST['payrollID'];
+
+    $editStmt = $conn->prepare(
+        "SELECT * FROM payrolltb WHERE payrollID = ?"
+    );
+
+    $editStmt->bind_param("i", $payrollID);
+    $editStmt->execute();
+
+    $editResult = $editStmt->get_result();
+
+    if ($editResult->num_rows > 0) {
+
+        $payrollData = $editResult->fetch_assoc();
+        $isEditing = true;
+
+        // Fetch deductions already assigned to this payroll
+        $deductionEditStmt = $conn->prepare(
+            "SELECT deductionID
+             FROM payrolldeductionstb
+             WHERE payrollID = ?"
+        );
+
+        $deductionEditStmt->bind_param("i", $payrollID);
+        $deductionEditStmt->execute();
+
+        $deductionEditResult = $deductionEditStmt->get_result();
+
+        while ($row = $deductionEditResult->fetch_assoc()) {
+            $selectedDeductions[] = (int)$row['deductionID'];
+        }
+
+        $deductionEditStmt->close();
     }
 
+    $editStmt->close();
+}
+
+
+// FETCH DATA FOR PAGE DISPLAY
+$sql = "SELECT * FROM payrolltb";
+$result = mysqli_query($conn, $sql);
+
+$employeeResult = mysqli_query(
+    $conn,
+    "SELECT employeeID, firstName, lastName FROM employeetb"
+);
+
+$deductionResult = mysqli_query(
+    $conn,
+    "SELECT * FROM deductiontb"
+);
+
 ?>
+
 
 <html>
     <head>
@@ -173,6 +314,12 @@
                                             <td>Ksh<?= number_format((float)$payroll["totalDeductions"], 2) ?></td>
                                             <td>Ksh<?= number_format((float)$payroll["netSalary"], 2) ?></td>                                            
                                             <td>
+                                                <!--UPDATE DATA-->
+                                                <form action="payroll.php" method="POST" class="edit">
+                                                    <input type="hidden" name="payrollID" value="<?= $payroll['payrollID'] ?>">
+                                                    <button type="submit" name="updatepayroll">UPDATE</button>
+                                                </form>
+                                                <!--DELETE DATA-->
                                                 <form action="payroll.php" method="POST" class="delete" onsubmit="return confirm('Are you sure you want to delete')">
                                                     <input type="hidden" name="payrollID" value="<?= $payroll['payrollID'] ?>">
 
@@ -195,12 +342,16 @@
             </div>
         </section>
         <!--FORM SECTION-->
-<section class="modal hidden" id="payrollForm" >
-    <div class="modal-content payroll">
-        <h3>PAYROLL FORM</h3>
+        <section class="modal <?= $isEditing ? '' : 'hidden' ?>" id="payrollForm">
+            <div class="modal-content payroll">
+            <button type="button" class="close-modal">&times;</button>
+            <h3>PAYROLL FORM</h3>
 
-        <form id="payrollfrom" method="POST" action="payroll.php">
-
+            <form id="payrollfrom" method="POST" action="payroll.php">
+            <?php if ($isEditing): ?>
+                <input type="hidden" name="payrollID"
+                    value="<?= $payrollData['payrollID'] ?>">
+                <?php endif; ?>
             <!--PICKUP FROM HERE-->
             <div class="formgrid">
                 <div class="formgroup">
@@ -209,42 +360,62 @@
                         <option value="">Select Employee</option>
 
                         <?php while($employee = mysqli_fetch_assoc($employeeResult)): ?>
-                            <option value="<?= $employee['employeeID'] ?>">
-                                <?= $employee['employeeID'] ?> -
-                                <?= htmlspecialchars($employee['firstName']) ?>
-                                <?= htmlspecialchars($employee['lastName']) ?>
-                            </option>
-                        <?php endwhile;?>
+
+                        <option value="<?= $employee['employeeID'] ?>"
+                        <?= ($isEditing && $payrollData['employeeID'] == $employee['employeeID']) ? 'selected' : '' ?>>
+
+                        <?= $employee['employeeID'] ?> -
+                        <?= htmlspecialchars($employee['firstName']) ?>
+                        <?= htmlspecialchars($employee['lastName']) ?>
+
+                        </option>
+
+                        <?php endwhile; ?>
                     </select>
                 </div>
 
                 <div class="formgroup">
                     <label for="payPeriod">Pay Period</label>
-                    <input type="date" name="payPeriod" required>
+                    <input type="date" name="payPeriod"
+                        value="<?= htmlspecialchars($payrollData['payPeriod'] ?? '') ?>"
+                        required>
                 </div>
 
                 <div class="formgroup">
                     <label for="allowances">Allowances</label>
-                    <input type="text" name="allowances">
+                    <input type="text" name="allowances"
+                        value="<?= htmlspecialchars($payrollData['allowances'] ?? '') ?>">
                 </div>
 
                 <h3>Check all applicable deductions</h3>
 
                 <div class="deductioncheckbox">
-                    <?php
-                        while($deduction = mysqli_fetch_assoc($deductionResult)):
-                    ?>
-                        <label>
-                            <input type="checkbox" name="deductions[]" value="<?= $deduction['deductionID'] ?>">
-                            <?= htmlspecialchars($deduction['deductionName']) ?>
-                        </label>
-                    <?php endwhile?>
-                </div>
 
-                <div class="formactions">
-                    <button type="submit" name="submit" class="save-button">Generate Payroll</button>
-                    <button type="reset">Clear Form</button>
+                    <?php while($deduction = mysqli_fetch_assoc($deductionResult)): ?>
+
+                    <label>
+                    <input
+                        type="checkbox"
+                        name="deductions[]"
+                        value="<?= $deduction['deductionID'] ?>"
+                        <?= in_array(
+                        (int)$deduction['deductionID'],
+                        $selectedDeductions,
+                        true
+                        ) ? 'checked' : '' ?>
+                    >
+
+                    <?= htmlspecialchars($deduction['deductionName']) ?>
+                    </label>
+
+                    <?php endwhile; ?>
                 </div>
+            </div>
+            <div class="formactions">
+                <button type="submit" name="<?= $isEditing ? 'update' : 'submit' ?>" class="save-button">
+                    <?= $isEditing ? 'Update Payroll' : 'Generate Payroll' ?>
+                </button>
+                <button type="reset">Clear Form</button>
             </div>
         </form>
     </div>

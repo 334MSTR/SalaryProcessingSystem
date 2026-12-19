@@ -1,42 +1,100 @@
+
 <?php
 require_once "db.php";
 
+$isEditing = false;
+$deductionData = [];
+
+// ADD OR UPDATE DEDUCTION
+if (isset($_POST['submit']) || isset($_POST['update'])) {
+
+    $deductionName = $_POST['deductionName'];
+    $deductionRate = (float)$_POST['deductionRate'];
+
+    if (isset($_POST['update'])) {
+
+        $deductionID = (int)$_POST['deductionID'];
+
+        $stmt = $conn->prepare(
+            "UPDATE deductiontb
+             SET deductionName = ?, deductionRate = ?
+             WHERE deductionID = ?"
+        );
+
+        $stmt->bind_param(
+            "sdi",
+            $deductionName,
+            $deductionRate,
+            $deductionID
+        );
+
+    } else {
+
+        $stmt = $conn->prepare(
+            "INSERT INTO deductiontb (deductionName, deductionRate)
+             VALUES (?, ?)"
+        );
+
+        $stmt->bind_param("sd", $deductionName, $deductionRate);
+    }
+
+    if ($stmt->execute()) {
+        $stmt->close();
+        header("Location: deductions.php");
+        exit();
+    } else {
+        die("Deduction operation failed: " . $stmt->error);
+    }
+}
+
+
+// DELETE DEDUCTION
+if (isset($_POST['deleteDeduction'])) {
+
+    $deductionID = (int)$_POST['deductionID'];
+
+    $stmt = $conn->prepare(
+        "DELETE FROM deductiontb WHERE deductionID = ?"
+    );
+
+    $stmt->bind_param("i", $deductionID);
+    $stmt->execute();
+    $stmt->close();
+
+    header("Location: deductions.php");
+    exit();
+}
+
+
+// FETCH DEDUCTION FOR EDITING
+if (isset($_POST['updatededuction'])) {
+
+    $deductionID = (int)$_POST['deductionID'];
+
+    $stmt = $conn->prepare(
+        "SELECT * FROM deductiontb WHERE deductionID = ?"
+    );
+
+    $stmt->bind_param("i", $deductionID);
+    $stmt->execute();
+
+    $editResult = $stmt->get_result();
+
+    if ($editResult->num_rows > 0) {
+        $deductionData = $editResult->fetch_assoc();
+        $isEditing = true;
+    }
+
+    $stmt->close();
+}
+
+
+// FETCH DEDUCTIONS FOR TABLE
 $sql = "SELECT * FROM deductiontb";
 $result = mysqli_query($conn, $sql);
 
-//Form Insert function
-    if(isset($_POST['submit'])){
-        $deductionName = $_POST['deductionName'];
-        $deductionRate = $_POST['deductionRate'];
-
-        //sql insert query
-        $deductionResult = mysqli_query($conn,
-            "INSERT INTO deductiontb
-                (deductionName, deductionRate)
-                VALUES
-                ('$deductionName', '$deductionRate')"
-        );
-        if($deductionResult){
-            echo "<script>alert('Data logged successfully')</script>";
-        }
-        else
-        {
-          echo "<script>alert('Data not submitted')</script>";  
-        }
-    }
-
-    //delete form function
-    if(isset($_POST['deleteDeduction'])){
-        $deductionID = $_POST['deductionID'];
-
-        $deleteDeduction = mysqli_query($conn,
-            "DELETE FROM deductiontb WHERE deductionID = '$deductionID'"
-    );
-    header("Location: deductions.php");
-    exit();
-    }
-
 ?>
+
 
 <html>
     <head>
@@ -79,6 +137,12 @@ $result = mysqli_query($conn, $sql);
                                     <td><?= $deduction["deductionName"] ?></td>
                                     <td><?= $deduction["deductionRate"] ?></td>
                                     <td>
+                                        <!--UPDATE DATA-->
+                                        <form action="deductions.php" method="POST" class="edit">
+                                            <input type="hidden" name="deductionID" value="<?= $deduction['deductionID'] ?>">
+                                            <button type="submit" name="updatededuction">UPDATE</button>
+                                        </form>
+                                        <!--DELETE DATA-->
                                         <form action="deductions.php" method="POST" class="delete" onsubmit="return confirm('Are you sure you want to delete')">
                                             <input type="hidden" name="deductionID" value="<?= $deduction['deductionID'] ?>">
 
@@ -101,7 +165,7 @@ $result = mysqli_query($conn, $sql);
         </section>
         <!--FORM SECTION-->
  <!-- Modal -->
-<section class="modal hidden" id="deductionForm">
+<section class="modal <?= $isEditing ? '' : 'hidden' ?>" id="deductionForm">
     <div class="modal-content deduction">
         <button type="button" class="close-modal">&times;</button>
 
@@ -109,22 +173,26 @@ $result = mysqli_query($conn, $sql);
             <h3>DEDUCTIONS FORM</h3>
 
             <form id="deductionsform" method="POST" action="deductions.php">
+                <?php if ($isEditing): ?>
+                    <input type="hidden" name="deductionID" value="<?= $deductionData['deductionID'] ?>">
+                <?php endif; ?>
                 <div class="formgrid">
                     <div class="formgroup">
                         <label for="deductionName">Deduction Name</label>
-                        <input type="text" id="deductionName"
-                               name="deductionName" required>
+                        <input type="text" id="deductionName" name="deductionName"
+                        value="<?= htmlspecialchars($deductionData['deductionName'] ?? '') ?>"required>
                     </div>
 
                     <div class="formgroup">
                         <label for="deductionRate">Deduction Rate</label>
-                        <input type="text" id="deductionRate"
-                               name="deductionRate" required>
+                        <input type="text" id="deductionRate" name="deductionRate"
+                            value="<?= htmlspecialchars($deductionData['deductionRate'] ?? '') ?>"required>
                     </div>
 
                     <div class="formactions">
-                        <button type="submit" name="submit"
-                                class="save-button">Save Deduction</button>
+                        <button type="submit" name="<?= $isEditing ? 'update' : 'submit' ?>" class="save-button">
+                            <?= $isEditing ? 'Update Deduction' : 'Save Deduction' ?>
+                        </button>
                         <button type="reset">Clear Form</button>
                     </div>
                 </div>
