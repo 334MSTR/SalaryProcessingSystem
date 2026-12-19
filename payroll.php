@@ -195,61 +195,60 @@
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form hidden" id="payrollForm" >
-            <div class="payroll">
-                <h3>PAYROLL FORM</h3>
+<section class="modal hidden" id="payrollForm" >
+    <div class="modal-content payroll">
+        <h3>PAYROLL FORM</h3>
 
-                <form id="payrollfrom" method="POST" action="payroll.php">
+        <form id="payrollfrom" method="POST" action="payroll.php">
 
-                <!--PICKUP FROM HERE-->
-                    <div class="formgrid">
-                        <div class="formgroup">
-                            <label for="employeeID">Employee</label>
-                            <select name="employeeID" id="employeeID" required>
-                                <option value="">Select Employee</option>
-                                
-                                <?php while($employee = mysqli_fetch_assoc($employeeResult)): ?>
-                                    <option value="<?= $employee['employeeID'] ?>">
-                                        <?= $employee['employeeID'] ?> - 
-                                        <?= htmlspecialchars($employee['firstName']) ?>
-                                        <?= htmlspecialchars($employee['lastName']) ?>
-                                    </option>
-                                <?php endwhile;?>
-                            </select>
-                        </div>
+            <!--PICKUP FROM HERE-->
+            <div class="formgrid">
+                <div class="formgroup">
+                    <label for="employeeID">Employee</label>
+                    <select name="employeeID" id="employeeID" required>
+                        <option value="">Select Employee</option>
 
-                        <div class="formgroup">
-                            <label for="payPeriod">Pay Period</label>
-                            <input type="date" name="payPeriod" required>
-                        </div>
+                        <?php while($employee = mysqli_fetch_assoc($employeeResult)): ?>
+                            <option value="<?= $employee['employeeID'] ?>">
+                                <?= $employee['employeeID'] ?> -
+                                <?= htmlspecialchars($employee['firstName']) ?>
+                                <?= htmlspecialchars($employee['lastName']) ?>
+                            </option>
+                        <?php endwhile;?>
+                    </select>
+                </div>
 
-                        <div class="formgroup">
-                            <label for="allowances">Allowances</label>
-                            <input type="text" name="allowances">
-                        </div>
+                <div class="formgroup">
+                    <label for="payPeriod">Pay Period</label>
+                    <input type="date" name="payPeriod" required>
+                </div>
 
-                            <h3>Check all applicable deductions</h3>
+                <div class="formgroup">
+                    <label for="allowances">Allowances</label>
+                    <input type="text" name="allowances">
+                </div>
 
-                        <div class="deductioncheckbox">
-                            <?php 
-                                while($deduction = mysqli_fetch_assoc($deductionResult)):
-                             ?>
-                                <label>
-                                    <input type="checkbox" name="deductions[]" value="<?= $deduction['deductionID'] ?>">
-                                    <?= htmlspecialchars($deduction['deductionName']) ?>
-                                </label>
-                            <?php endwhile?>
-                        </div>
+                <h3>Check all applicable deductions</h3>
 
-                        <div class="formactions">
-                            <button type="submit" name="submit" class="save-button">Generate Payroll</button>
-                            <button type="reset">Clear Form</button>
-                        </div>
-                    </div>
-                </form>  
+                <div class="deductioncheckbox">
+                    <?php
+                        while($deduction = mysqli_fetch_assoc($deductionResult)):
+                    ?>
+                        <label>
+                            <input type="checkbox" name="deductions[]" value="<?= $deduction['deductionID'] ?>">
+                            <?= htmlspecialchars($deduction['deductionName']) ?>
+                        </label>
+                    <?php endwhile?>
+                </div>
+
+                <div class="formactions">
+                    <button type="submit" name="submit" class="save-button">Generate Payroll</button>
+                    <button type="reset">Clear Form</button>
+                </div>
             </div>
-
-        </sectioin>
+        </form>
+    </div>
+</section>
         <script src="assets/script.js"></script>
     </body>
 </html>

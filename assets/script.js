@@ -7,10 +7,21 @@
 const addButtons = document.querySelectorAll(".addnew");
 
 addButtons.forEach(button => {
-    button.addEventListener("click", () => {
-        const targetID =button.dataset.target;
-        const targetForm = document.getElementById(targetID);
+    const modal = document.getElementById(button.dataset.target);
 
-        targetForm.classList.toggle("hidden");
+    button.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+    });
+
+    const closeButton = modal.querySelector(".close-modal");
+
+    closeButton.addEventListener("click", () => {
+        modal.classList.add("hidden");
+    });
+
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal){
+            modal.classList.add("hidden");
+        }
     });
 });

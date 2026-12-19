@@ -100,31 +100,38 @@ $result = mysqli_query($conn, $sql);
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form hidden" id="deductionForm">
-            <div class="deduction">
-                <h3>DEDUCTIONS FORM</h3>
+ <!-- Modal -->
+<section class="modal hidden" id="deductionForm">
+    <div class="modal-content deduction">
+        <button type="button" class="close-modal">&times;</button>
 
-                <form id="deductionsform" method="POST" action="deductions.php">
-                    <div class="formgrid">
-                        <div class="formgroup">
-                            <label for="deductionName">Deduction Name</label>
-                            <input type="text" id="deductionName" name="deductionName" required>                   
-                        </div>
+        <div class="deduction">
+            <h3>DEDUCTIONS FORM</h3>
 
-                        <div class="formgroup">
-                            <label for="deductionRate">Deduction Rate</label>
-                            <input type="text" id="deductionRate" name="deductionRate" required>
-                        </div>
-
-                        <div class="formactions">
-                            <button type="submit" name="submit" class="save-button">Save Deduction</button>
-                            <button type="reset">Clear Form</button>
-                        </div>
+            <form id="deductionsform" method="POST" action="deductions.php">
+                <div class="formgrid">
+                    <div class="formgroup">
+                        <label for="deductionName">Deduction Name</label>
+                        <input type="text" id="deductionName"
+                               name="deductionName" required>
                     </div>
-                </form>
-            </div>
 
-        </sectioin>
+                    <div class="formgroup">
+                        <label for="deductionRate">Deduction Rate</label>
+                        <input type="text" id="deductionRate"
+                               name="deductionRate" required>
+                    </div>
+
+                    <div class="formactions">
+                        <button type="submit" name="submit"
+                                class="save-button">Save Deduction</button>
+                        <button type="reset">Clear Form</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
         <script src="assets/script.js"></script>
     </body>
 </html>

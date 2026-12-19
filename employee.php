@@ -124,51 +124,50 @@
             </div>
         </section>
         <!--FORM SECTION-->
-        <sectioin class="form hidden" id="employeeForm">
-            <div class="employee">
-                <h3>EMPLOYEE FORM</h3>
+        <section class="modal hidden" id="employeeForm">
+        <div class="modal-content employee">
+        <h3>EMPLOYEE FORM</h3>
 
-                <form id="employeeform" method="POST" action="employee.php">
-                    <div class="formgrid">
-                        <div class="formgroup">
-                            <label for="firstName">First Name</label>
-                            <input type="text" id="firstName" name="firstName" required>
-                        </div>
+            <form id="employeeform" method="POST" action="employee.php">
+                <div class="formgrid">
+                    <div class="formgroup">
+                    <label for="firstName">First Name</label>
+                    <input type="text" id="firstName" name="firstName" required>
+                </div>
 
-                        <div class="formgroup">
-                            <label for="lastName">Last Name</label>
-                            <input type="text" id="lastName" name="lastName" required>
-                        </div>
+                <div class="formgroup">
+                    <label for="lastName">Last Name</label>
+                    <input type="text" id="lastName" name="lastName" required>
+                </div>
 
-                        <div class="formgroup">
-                            <label for="phoneNumber">Phone</label>
-                            <input type="tel" id="phoneNumber" name="phoneNumber">
-                        </div>
+                <div class="formgroup">
+                    <label for="phoneNumber">Phone</label>
+                    <input type="tel" id="phoneNumber" name="phoneNumber">
+                </div>
 
-                        <div class="formgroup">
-                            <label for="department">Department</label>
-                            <input type="text" id="department" name="department" required>
-                        </div>
+                <div class="formgroup">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" name="department" required>
+                </div>
 
-                        <div class="formgroup">
-                            <label for="basicSalary">Basic Salary</label>
-                            <input type="text" id="basicSalary" name="basicSalary" min="0" step="0.01" required>
-                        </div>
+                <div class="formgroup">
+                    <label for="basicSalary">Basic Salary</label>
+                    <input type="text" id="basicSalary" name="basicSalary" min="0" step="0.01" required>
+                </div>
 
-                        <div class="formgroup">
-                            <label for="dateHired">Date Hired</label>
-                            <input type="date" id="dateHired" name="dateHired" required>
-                        </div>
+                <div class="formgroup">
+                    <label for="dateHired">Date Hired</label>
+                    <input type="date" id="dateHired" name="dateHired" required>
+                </div>
 
-                        <div class="formactions">
-                            <button type="submit" name="submit" class="save-button">Save Employee</button>
-                            <button type="reset">Clear Form</button>
-                        </div>
-                    </div>
+                <div class="formactions">
+                    <button type="submit" name="submit" class="save-button">Save Employee</button>
+                    <button type="reset">Clear Form</button>
+                </div>
+                </div>
                 </form>
             </div>
-
-        </sectioin>
+    </section>
         <script src="assets/script.js"></script>
     </body>
 </html>
